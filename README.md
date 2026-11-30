@@ -16,7 +16,9 @@ TransZern is a two-stage sensorless adaptive-optics framework for vortex beams g
 | `WithoutPretraining/` | Sec. 3.4 | Ablation baseline: randomly initialized joint model trained end to end for 60 epochs |
 | `OAM/` | Sec. 3.3 | OAM spiral-spectrum decomposition and purity computation for simulated ideal, aberrated, and corrected fields |
 | `TimeCost/` | Sec. 3.2 | Batch-one network inference latency measurement (12.3 ms/sample on an NVIDIA RTX A6000) |
-| `figures/` | Secs. 3.2, 3.5 | Scripts reproducing the per-mode RMSE bar chart and the ConvertNet data-efficiency curve |
+| `figures/` | Secs. 3.2, 3.5 | Scripts reproducing the paired per-mode RMSE plot and the ConvertNet data-efficiency curve |
+
+Run `python figures/generate_rmse_plot.py` from the repository root to reproduce Figure 7. It writes `fig07_rmse.pdf` and `zernike_rmse_comparison.png` in the current directory.
 
 ## Data
 

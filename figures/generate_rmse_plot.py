@@ -1,117 +1,89 @@
-import numpy as np
+"""Render the paired per-mode errors in Figure 7 in the current directory."""
+
 import matplotlib
-matplotlib.use('Agg')
+import numpy as np
+
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-
-# Use Arial for all text to match paper figures
-plt.rcParams['font.family'] = 'sans-serif'
-plt.rcParams['font.sans-serif'] = ['Arial']
-plt.rcParams['axes.labelweight'] = 'normal'
-plt.rcParams['axes.titleweight'] = 'normal'
-plt.rcParams['font.weight'] = 'normal'
-plt.rcParams['pdf.fonttype'] = 42
-plt.rcParams['ps.fonttype'] = 42
-
-# Display labels use one-based Noll indices.
-modes = ['Z2', 'Z3', 'Z4', 'Z5', 'Z6', 'Z7', 'Z8',
-         'Z9', 'Z10', 'Z11', 'Z12', 'Z13', 'Z14', 'Z15']
-
-before = np.array([0.582998, 0.559814, 0.585051, 0.579081, 0.560913,
-                   0.571441, 0.547922, 0.556632, 0.563943, 0.581532,
-                   0.579935, 0.569776, 0.595565, 0.561718])
-
-after = np.array([0.089770, 0.073027, 0.071666, 0.049031, 0.060328,
-                  0.032012, 0.022485, 0.020065, 0.027955, 0.082423,
-                  0.044895, 0.029089, 0.048209, 0.078547])
-
-# The arrays above follow the stored coefficient order (piston excluded).
-# Convert to Noll order for display, preserving each mode's two measurements.
-noll_order = np.array([2, 1, 4, 3, 5, 7, 8, 6, 9, 12, 13, 11, 14, 10]) - 1
-before = before[noll_order]
-after = after[noll_order]
-
-x = np.arange(len(modes))
-width = 0.35
-offset = 0.22
-
-# Keep each 0.05 interval uniformly spaced and reserve one interval for the break.
-tick_values = np.array([0, 0.05, 0.10, 0.15, 0.45, 0.50, 0.55, 0.60, 0.65])
-tick_positions = np.linspace(0, 1, len(tick_values))
+from matplotlib.lines import Line2D
 
 
-def transform_y(values):
-    """Map the displayed data ranges to the same coordinates as their ticks."""
-    return np.interp(values, tick_values, tick_positions)
+def main():
+    # Errors are stored in the model's coefficient order, with piston excluded.
+    before = np.array([
+        0.582998, 0.559814, 0.585051, 0.579081, 0.560913, 0.571441, 0.547922,
+        0.556632, 0.563943, 0.581532, 0.579935, 0.569776, 0.595565, 0.561718,
+    ])
+    after = np.array([
+        0.089770, 0.073027, 0.071666, 0.049031, 0.060328, 0.032012, 0.022485,
+        0.020065, 0.027955, 0.082423, 0.044895, 0.029089, 0.048209, 0.078547,
+    ])
+    noll_order = np.array([2, 1, 4, 3, 5, 7, 8, 6, 9, 12, 13, 11, 14, 10]) - 1
+    before, after = before[noll_order], after[noll_order]
+    modes = [f"Z{i}" for i in range(2, 16)]
+    mode_names = {
+        "Z2": "X-Tilt", "Z3": "Y-Tilt", "Z4": "Defocus", "Z5": "Astig. 45°",
+        "Z6": "Astig. 0°", "Z7": "Y-Coma", "Z8": "X-Coma", "Z11": "Spherical",
+    }
+    labels = [f"{mode}\n({mode_names[mode]})" if mode in mode_names else mode for mode in modes]
+    x = np.arange(len(modes))
+
+    # Compress only the interval from 0.15 to 0.45. Use the same mapping for
+    # the ticks, data points, connectors, and means.
+    ticks = np.array([0, .05, .10, .15, .45, .50, .55, .60, .65])
+    positions = np.array([0, .05, .10, .15, .19, .24, .29, .34, .39])
+
+    def axis_y(values):
+        return np.interp(values, ticks, positions)
+
+    plt.rcParams.update({
+        "font.family": "sans-serif", "font.sans-serif": ["Arial", "DejaVu Sans"],
+        "font.size": 8, "pdf.fonttype": 42, "ps.fonttype": 42,
+        "axes.linewidth": .65, "axes.labelcolor": "#252A30",
+        "xtick.color": "#33383C", "ytick.color": "#33383C",
+    })
+    amber, blue, spine = "#BD641F", "#2C61A0", "#3F4245"
+    fig, ax = plt.subplots(figsize=(5.25, 2.90))
+    fig.subplots_adjust(left=.108, right=.984, bottom=.235, top=.865)
+    ax.set(xlim=(-.6, 13.6), ylim=(0, positions[-1]))
+    ax.set_yticks(positions, [f"{v:.2f}" for v in ticks], fontsize=7.05)
+    ax.set_xticks(x, labels, fontsize=7.05, rotation=43, ha="right",
+                  rotation_mode="anchor", multialignment="center")
+    ax.set_ylabel("Normalized RMSE", fontsize=8.5, labelpad=5)
+    ax.tick_params(axis="y", length=2.7, width=.6, pad=3)
+    ax.tick_params(axis="x", length=2.8, width=.6, pad=4)
+    ax.spines[["top", "right", "left"]].set_visible(False)
+    ax.spines["bottom"].set_color(spine)
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", color="#E2E4E7", linewidth=.45)
+
+    # A continuous zigzag on the left spine marks the change of scale.
+    middle = (axis_y(.15) + axis_y(.45)) / 2
+    ax.plot([0, 0, .0048, -.0048, .0048, 0, 0],
+            [0, middle-.013, middle-.009, middle-.002, middle+.005, middle+.010, positions[-1]],
+            transform=ax.get_yaxis_transform(), color=spine, lw=.85, clip_on=False,
+            solid_joinstyle="miter", solid_capstyle="butt", zorder=5)
+
+    ax.vlines(x, axis_y(after), axis_y(before), color="#C5C9CE", lw=.76, zorder=2)
+    for values, color in [(before, amber), (after, blue)]:
+        ax.axhline(axis_y(values.mean()), lw=.75, linestyle=(0, (4.0, 3.3)), color=color, zorder=2)
+    ax.scatter(x, axis_y(before), marker="o", s=23, facecolor="white", edgecolor=amber, lw=1.1, zorder=4)
+    ax.scatter(x, axis_y(after), marker="D", s=19, facecolor=blue, edgecolor=blue, lw=.55, zorder=4)
+    handles = [
+        Line2D([], [], linestyle="none", marker="o", markeredgewidth=1.1,
+               markeredgecolor=amber, markerfacecolor="white", markersize=5,
+               label=f"Before correction (mean {before.mean():.3f})"),
+        Line2D([], [], linestyle="none", marker="D", markeredgewidth=.5,
+               markeredgecolor=blue, markerfacecolor=blue, markersize=4.6,
+               label=f"After correction (mean {after.mean():.3f})"),
+    ]
+    ax.legend(handles=handles, loc="lower center", bbox_to_anchor=(.5, 1.036), ncol=2,
+              frameon=False, handlelength=1.0, handletextpad=.4, columnspacing=1.7,
+              borderpad=0, fontsize=7.8)
+    fig.savefig("fig07_rmse.pdf")
+    fig.savefig("zernike_rmse_comparison.png", dpi=300)
+    plt.close(fig)
 
 
-fig, ax = plt.subplots(figsize=(12, 5.5))
-
-# Bars on transformed coordinates
-rects1 = ax.bar(x - offset, transform_y(before), width, label='Before Correction',
-                color='#D8BC9E')
-rects2 = ax.bar(x + offset, transform_y(after), width, label='After Correction',
-                color='#BFDBFE')
-
-# Average horizontal lines (transformed)
-mean_before = np.mean(before)
-mean_after = np.mean(after)
-ax.axhline(transform_y(mean_before), color='#DC2626', linestyle='--', linewidth=1.5,
-           dashes=(8, 4), zorder=1)
-ax.axhline(transform_y(mean_after), color='#16A34A', linestyle='--', linewidth=1.5,
-           dashes=(8, 4), zorder=1)
-
-ax.text(len(modes) / 2, transform_y(mean_before) + 0.015,
-        f'Before Avg. RMSE = {mean_before:.3f}',
-        color='#DC2626', fontsize=11, va='bottom', ha='center')
-ax.text(len(modes) / 2, transform_y(mean_after) + 0.015,
-        f'After Avg. RMSE = {mean_after:.3f}',
-        color='#16A34A', fontsize=11, va='bottom', ha='center')
-
-# Draw the break on the left spine between the two displayed ranges.
-ax.set_yticks(tick_positions)
-ax.set_yticklabels([f'{v:.2f}' for v in tick_values], fontsize=9)
-ax.set_ylim(0, 1.0)
-ax.spines['left'].set_visible(False)
-break_low, break_high = tick_positions[3:5]
-break_height = break_high - break_low
-ax.plot([0, 0, 0.006, -0.006, 0.006, 0, 0],
-        [0, break_low, break_low + 0.25 * break_height,
-         (break_low + break_high) / 2, break_high - 0.25 * break_height,
-         break_high, 1],
-        color='black', linewidth=0.8, transform=ax.transAxes, clip_on=False)
-
-# Custom xtick labels with important modes annotated on two lines
-important = {2, 3, 4, 5, 6, 7, 8, 11}
-mode_names = {
-    'Z2': 'X-Tilt',
-    'Z3': 'Y-Tilt',
-    'Z4': 'Defocus',
-    'Z5': 'Astig. 45°',
-    'Z6': 'Astig. 0°',
-    'Z7': 'Y-Coma',
-    'Z8': 'X-Coma',
-    'Z11': 'Spherical',
-}
-
-tick_labels = []
-for i, m in enumerate(modes):
-    n = i + 2
-    if n in important and m in mode_names:
-        tick_labels.append(f'{m}\n({mode_names[m]})')
-    elif n in important:
-        tick_labels.append(m)
-    else:
-        tick_labels.append(m)
-
-ax.set_ylabel('Normalized RMSE', fontsize=12)
-ax.set_xticks(x)
-ax.set_xticklabels(tick_labels, fontsize=9, rotation=45, ha='right')
-ax.legend(fontsize=10, loc='upper right')
-ax.grid(axis='y', linestyle='--', alpha=0.5)
-ax.spines['top'].set_visible(False)
-ax.spines['right'].set_visible(False)
-
-plt.tight_layout()
-plt.savefig('zernike_rmse_comparison.png', dpi=300, bbox_inches='tight')
-plt.close()
-print("Saved zernike_rmse_comparison.png")
+if __name__ == "__main__":
+    main()
