@@ -6,7 +6,7 @@ import os
 import sys
 from tqdm import tqdm
 from torch.utils.tensorboard import SummaryWriter
-from torch.utils.data import DataLoader, Subset, Dataset
+from torch.utils.data import DataLoader, Subset
 
 # 切换到项目根目录
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -15,8 +15,8 @@ sys.path.insert(0, 'Joint')
 from model import ZernikeNet
 from utils import zernike_regularizer
 
-sys.path.insert(0, 'SimulatedDataOnly')
-from dataset import DirectDataset
+sys.path.insert(0, 'ZernikeNet')
+from dataset import PreGeneratedDataset
 
 
 class SimOnlyLoss(nn.Module):
@@ -46,53 +46,6 @@ class SimOnlyLoss(nn.Module):
             'reg': reg_loss.item()
         }
         return total, losses
-
-
-class SimOnlyDataset(Dataset):
-    """仅用仿真数据训练的数据集."""
-    def __init__(self, data_dir="Joint/datasets", device='cpu'):
-        self.data_dir = data_dir
-        self.device = device
-
-        self.sim_dir = os.path.join(data_dir, "sim_intensity")
-        self.csv_dir = os.path.join(data_dir, "csv")
-
-        self.sim_files = sorted([f for f in os.listdir(self.sim_dir) if f.endswith('.png')])
-        self.csv_files = sorted([f for f in os.listdir(self.csv_dir) if f.endswith('.csv')])
-
-        min_len = min(len(self.sim_files), len(self.csv_files))
-        self.sim_files = self.sim_files[:min_len]
-        self.csv_files = self.csv_files[:min_len]
-    
-    def _load_image(self, path):
-        import cv2
-        img = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
-        img_tensor = torch.from_numpy(img.astype('float32') / 255.0).unsqueeze(0)
-        return img_tensor.to(self.device)
-    
-    def _load_coefficients(self, path):
-        import pandas as pd
-        df = pd.read_csv(path, header=None)
-        coeffs = torch.from_numpy(df.values.flatten().astype('float32'))
-        if len(coeffs) < 15:
-            padded_coeffs = torch.zeros(15, device=self.device)
-            padded_coeffs[:len(coeffs)] = coeffs
-            coeffs = padded_coeffs
-        elif len(coeffs) > 15:
-            coeffs = coeffs[:15]
-        return coeffs.to(self.device)
-    
-    def __len__(self):
-        return len(self.sim_files)
-    
-    def __getitem__(self, idx):
-        sim_path = os.path.join(self.sim_dir, self.sim_files[idx])
-        sim_img = self._load_image(sim_path)
-        
-        csv_path = os.path.join(self.csv_dir, self.csv_files[idx])
-        coeffs = self._load_coefficients(csv_path)
-        
-        return sim_img, coeffs
 
 
 def train_epoch(model, loader, optimizer, loss_fn, clip_norm=1.0):
@@ -133,10 +86,9 @@ def train_sim_only(num_epochs=140, batch_size=4, save_dir="SimulatedDataOnly/mod
     loss_fn = SimOnlyLoss()
     
     # 仅用仿真数据训练
-    full_dataset = SimOnlyDataset(data_dir="Joint/datasets", device=device)
-    n = len(full_dataset)
-    train_ds = Subset(full_dataset, range(int(0.7 * n)))
-    val_ds = Subset(full_dataset, range(int(0.7 * n), int(0.85 * n)))
+    full_dataset = PreGeneratedDataset(dataset_dir="ZernikeNet/datasets", device=device)
+    train_ds = Subset(full_dataset, range(7000))
+    val_ds = Subset(full_dataset, range(7000, 9000))
     
     train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True, num_workers=0)
     val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False, num_workers=0)

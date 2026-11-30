@@ -65,7 +65,7 @@ def test():
             intensity_losses = []
             
             grid_size = 400
-            l = 20
+            l = int(os.environ.get("TRANSZERN_CHARGE", "20"))
             L = 6e-3
             w = 2e-3
             wavelength = 532e-9
@@ -137,7 +137,7 @@ def test():
 
         if idx % 100 == 0:
             # 可视化校正效果
-            l = 20
+            l = int(os.environ.get("TRANSZERN_CHARGE", "20"))
             L = 6e-3
             w = 2e-3
             wavelength = 532e-9

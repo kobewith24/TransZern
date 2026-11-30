@@ -4,8 +4,11 @@ import numpy as np
 import os
 import sys
 import pandas as pd
-from torch.utils.data import DataLoader, Subset
+from torch.utils.data import DataLoader
 from tqdm import tqdm
+
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Joint"))
+from experiment_protocol import independent_test
 
 # 切换到项目根目录
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -74,7 +77,7 @@ def compute_rmse_per_mode(coeff_pred, coeff_true):
 
 
 @torch.no_grad()
-def evaluate_models(joint_model_path, sim_only_model_path, data_dir="SimulatedDataOnly/datasets"):
+def evaluate_models(joint_model_path, sim_only_model_path, data_dir=None):
     """对比评估两个模型.
     
     With ConvertNet: 实采数据 -> ConvertNet -> ZernikeNet -> 系数
@@ -89,12 +92,10 @@ def evaluate_models(joint_model_path, sim_only_model_path, data_dir="SimulatedDa
     sim_only_model = load_sim_only_model(sim_only_model_path, device)
     
     # 准备数据（使用 JointDataset 包含亮度归一化，与 test.py 一致）
-    dataset = JointDataset(data_dir="Joint/datasets", device=device)
-    # 使用与 Joint/test.py 相同的测试集划分
-    test_ds = Subset(dataset, range(1700, 2000))
+    test_ds = independent_test(JointDataset, device, data_dir)
     test_loader = DataLoader(test_ds, batch_size=4, shuffle=False, num_workers=0)
     
-    print(f"Test set size: {len(test_ds)} (real experimental data, indices 1700-1999)\n")
+    print(f"Test set size: {len(test_ds)} (independent experimental captures)\n")
     
 
     joint_predictions = []
@@ -152,6 +153,7 @@ def evaluate_models(joint_model_path, sim_only_model_path, data_dir="SimulatedDa
         'Improvement': ["-", "-", f"{improvement_mode:+.1f}%", f"{((sim_only_zernike_mean-joint_zernike_mean)/sim_only_zernike_mean*100):+.1f}%", "-"]
     }
     df = pd.DataFrame(results)
+    os.makedirs("SimulatedDataOnly/results", exist_ok=True)
     df.to_csv("SimulatedDataOnly/results/ablation_comparison.csv", index=False)
     print("\nResults saved to: SimulatedDataOnly/results/ablation_comparison.csv")
     

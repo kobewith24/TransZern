@@ -8,6 +8,9 @@ from tqdm import tqdm
 from torch.utils.tensorboard import SummaryWriter
 from torch.utils.data import DataLoader, Subset
 
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Joint"))
+from experiment_protocol import calibration_splits
+
 # 自动切换到项目根目录
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -107,9 +110,7 @@ def train_joint(num_epochs=60, batch_size=4, save_dir="WithoutPretraining/models
     
     # 数据集
     full_dataset = JointDataset(data_dir="Joint/datasets", device=device)
-    n = len(full_dataset)
-    train_ds = Subset(full_dataset, range(int(0.7 * n)))
-    val_ds = Subset(full_dataset, range(int(0.7 * n), int(0.85 * n)))
+    train_ds, val_ds, _ = calibration_splits(full_dataset)
     
     train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True, num_workers=0)
     val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False, num_workers=0)
@@ -218,9 +219,7 @@ def resume_training(checkpoint_path="WithoutPretraining/models/checkpoint.pth", 
     loss_fn = JointLoss()
     
     full_dataset = JointDataset(data_dir="Joint/datasets", device=device)
-    n = len(full_dataset)
-    train_ds = Subset(full_dataset, range(int(0.7 * n)))
-    val_ds = Subset(full_dataset, range(int(0.7 * n), int(0.85 * n)))
+    train_ds, val_ds, _ = calibration_splits(full_dataset)
     
     train_loader = DataLoader(train_ds, batch_size=4, shuffle=True, num_workers=0)
     val_loader = DataLoader(val_ds, batch_size=4, shuffle=False, num_workers=0)

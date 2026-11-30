@@ -7,8 +7,11 @@ import os
 import sys
 import cv2
 from torch.utils.tensorboard import SummaryWriter
-from torch.utils.data import DataLoader, Subset
+from torch.utils.data import DataLoader
 from tqdm import tqdm
+
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Joint"))
+from experiment_protocol import calibration_splits
 from model import ConvertNet
 
 # 自动切换到项目根目录
@@ -82,8 +85,7 @@ def train_model(num_epochs=100, batch_size=8, save_path=None, resume_path=None):
     
     # 700张作为训练集, 200张作为验证集, 100张作为测试集
     full_dataset = RealToSimDataset()
-    train_dataset = Subset(full_dataset, range(700))    # 700 200 100
-    val_dataset = Subset(full_dataset, range(700, 900))
+    train_dataset, val_dataset, _ = calibration_splits(full_dataset)
     
     train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True, num_workers=0, pin_memory=False)
     val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False, num_workers=0, pin_memory=False)

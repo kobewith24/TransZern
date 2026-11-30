@@ -1,5 +1,6 @@
 # Data and model checkpoints (not distributed; available upon reasonable request)
 datasets/
+independent_test/
 models/
 model/
 result/

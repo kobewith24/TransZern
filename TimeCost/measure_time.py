@@ -4,11 +4,12 @@ import os
 import time
 import sys
 import itertools
-from torch.utils.data import DataLoader, Subset
+from torch.utils.data import DataLoader
 
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'Joint'))
 from model import JointAberrationCorrection
 from dataset import JointDataset
+from experiment_protocol import independent_test
 
 
 def measure_inference_time(device, model, test_loader, num_inferences, num_warmup=50):
@@ -48,14 +49,12 @@ def measure_inference_time(device, model, test_loader, num_inferences, num_warmu
 
 
 def main():
-    data_dir = os.path.join('..', 'Joint', 'datasets')
     model_path = os.path.join('..', 'Joint', 'models', 'final_joint.pth')
     output_dir = os.path.join(os.path.dirname(__file__), 'results')
     os.makedirs(output_dir, exist_ok=True)
 
     # Use the same 300 held-out samples as Joint/test.py.
-    full_dataset = JointDataset(data_dir=data_dir, device='cpu')
-    test_dataset = Subset(full_dataset, range(1700, 2000))
+    test_dataset = independent_test(JointDataset, 'cpu')
     test_loader = DataLoader(test_dataset, batch_size=1, shuffle=False,
                              num_workers=0, pin_memory=False)
 

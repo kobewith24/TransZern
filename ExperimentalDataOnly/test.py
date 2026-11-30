@@ -2,8 +2,11 @@ import torch
 import numpy as np
 import os
 import sys
-from torch.utils.data import DataLoader, Subset
+from torch.utils.data import DataLoader
 from tqdm import tqdm
+
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Joint"))
+from experiment_protocol import independent_test
 
 sys.path.append('.')
 from model import ZernikeNet
@@ -21,8 +24,7 @@ def test():
 
     os.makedirs("ExperimentalDataOnly/results", exist_ok=True)
 
-    full_dataset = JointDataset(data_dir="Joint/datasets", device=device)
-    test_dataset = Subset(full_dataset, range(1700, 2000))    # 最后300个样本
+    test_dataset = independent_test(JointDataset, device)
     test_loader = DataLoader(test_dataset, batch_size=1, shuffle=False, num_workers=0, pin_memory=False)
 
     coeffs_file_path = os.path.join('ExperimentalDataOnly/results', 'coeffs_direct.txt')

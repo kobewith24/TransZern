@@ -1,9 +1,13 @@
+import sys
 import numpy as np
 import torch
 import torch.nn as nn
 import os
 import matplotlib.pyplot as plt
-from torch.utils.data import DataLoader, Subset
+from torch.utils.data import DataLoader
+
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Joint"))
+from experiment_protocol import calibration_splits
 from model import ConvertNet
 from train import RealToSimDataset
 
@@ -17,7 +21,7 @@ def test():
 
     os.makedirs("ConvertNet/result", exist_ok=True)
     full_dataset = RealToSimDataset()
-    test_dataset = Subset(full_dataset, range(900, 1000))    # 1800 ~ 2000
+    _, _, test_dataset = calibration_splits(full_dataset)
     test_loader = DataLoader(test_dataset, batch_size=1, shuffle=False, num_workers=0, pin_memory=False)
     mse_list = []
     for idx, (real_tensor, sim_tensor) in enumerate(test_loader):

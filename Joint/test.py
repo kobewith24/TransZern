@@ -1,11 +1,13 @@
 import torch
 import numpy as np
 import os
+import sys
 import matplotlib.pyplot as plt
 import cv2
-from torch.utils.data import DataLoader, Subset
+from torch.utils.data import DataLoader
 from tqdm import tqdm
-import sys
+
+from experiment_protocol import independent_test
 
 sys.path.append('.')
 from model import JointAberrationCorrection
@@ -27,8 +29,7 @@ def test():
     os.makedirs("Joint/results", exist_ok=True)
     os.makedirs("Joint/results/phases", exist_ok=True)
 
-    full_dataset = JointDataset(data_dir="Joint/datasets", device=device)
-    test_dataset = Subset(full_dataset, range(1700, 2000))    # 最后300个样本
+    test_dataset = independent_test(JointDataset, device)
     test_loader = DataLoader(test_dataset, batch_size=1, shuffle=False, num_workers=0, pin_memory=False)
 
     coeffs_file_path = os.path.join('Joint/results', 'coeffs_joint.txt')
@@ -37,7 +38,7 @@ def test():
     
     # 物理参数
     grid_size = 2000    # 相位
-    l = 20
+    l = int(os.environ.get("TRANSZERN_CHARGE", "20"))
     L = 6e-3
     w = 2e-3
 

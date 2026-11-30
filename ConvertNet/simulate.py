@@ -21,7 +21,7 @@ def simulate_intensity_from_zernike_coeffs():
     z = 300e-3
     L = 6e-3
     w = 2e-3
-    l = 20
+    l = int(os.environ.get("TRANSZERN_CHARGE", "20"))
     
     for coeff_file in tqdm(coeff_files, desc="Simulating intensity from Zernike coefficients"):
         file_num = coeff_file.split('_')[-1].split('.')[0]

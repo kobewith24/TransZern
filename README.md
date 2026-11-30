@@ -24,19 +24,14 @@ The datasets are **not** distributed with this repository:
 
 - ConvertNet: 1,000 paired experimental/simulated distorted intensities (700/200/100 train/val/test)
 - ZernikeNet: 10,000 simulated intensity–coefficient pairs (7,000/2,000/1,000 train/val/test)
-- Joint pipeline: 1,400/300/300 train/validation/test pairs (`0:1400`, `1400:1700`, and `1700:2000` in sorted zero-based order).
+- Joint fine-tuning and the experimental-data baselines reuse the ConvertNet training and validation IDs. The 100 reserved pairs are used to test ConvertNet.
 - Independent experimental test set: 300 intensity distributions per topological charge ($l = 10, 20, 30$)
 
 They are available from the corresponding authors upon reasonable request.
 
 ## Model weights
 
-Pretrained component weights and selected ablation checkpoints are provided through Git LFS:
-
-- `Joint/models/best_u.pth`, `Joint/models/best_z.pth`: individually pretrained ConvertNet and ZernikeNet
-- `ExperimentalDataOnly/models/best_direct.pth`: Experimental Data Only baseline
-- `SimulatedDataOnly/models/best_sim_only.pth`: Simulated Data Only baseline
-- `WithoutPretraining/models/best_joint.pth`: w/o Individual Pretraining baseline
+The corresponding author supplies the trained weights and datasets upon reasonable request. Source code is distributed in this repository.
 
 ## Reproduction pipeline
 
@@ -45,6 +40,14 @@ Pretrained component weights and selected ablation checkpoints are provided thro
 3. **Pretrain ZernikeNet**: `python train.py` in `ZernikeNet/` (range-normalized coefficient MSE plus 0.3 times the propagated intensity-consistency loss on synthetic data).
 4. **Joint training**: `python train.py` in `Joint/` (composite objective, Phase 1 + Phase 2).
 5. **Evaluate**: run `python Joint/test.py` from the repository root for coefficient regression, `python OAM/run_oam_analysis.py` for simulated OAM purity under assumed coefficient residuals, or run `python measure_time.py` from `TimeCost/` for network inference latency.
+
+The calibration split follows the sorted experimental filenames in `ConvertNet/datasets/real_intensity`. Paired images and coefficient CSVs in `Joint/datasets` use the same sample ID suffix. For the data-size study, set `TRANSZERN_PAIR_BUDGET` to 100, 300, 600, or 1000 (default). ConvertNet pretraining and joint fine-tuning select the same nested subsets from the training and validation partitions. Each budget includes 70% training, 20% validation, and 10% held out.
+
+For evaluation, place the 300 newly acquired samples for one charge under `Joint/independent_test/{real_intensity,sim_intensity,csv}`. A combined directory with 1,300 or 2,000 samples can also be used when its final 300 sorted entries are the independent acquisition. In the original 2,000-sample layout this preserves positions 1700 through 1999. Check acquisition records when preparing the directory.
+
+Set `TRANSZERN_CHARGE` to 10, 20 (default), or 30 for the corresponding paired-target simulation, synthetic generator, regression physics loss, and phase visualization. Use a separate working copy with its own data, weights, checkpoints, and results for each charge or paired-data budget. Start revised-split training with fresh checkpoints. For each joint run, place its pretrained ConvertNet and the matching charge's pretrained ZernikeNet at `Joint/models/best_u.pth` and `Joint/models/best_z.pth`.
+
+The Simulated Data Only baseline reads the same 7,000 synthetic training and 2,000 validation samples as ZernikeNet. From the project root run `python SimulatedDataOnly/train_sim_only.py`, then `python SimulatedDataOnly/compare.py` to evaluate it and the joint model on the same experimental test set.
 
 The aggregate coefficient nRMSE first takes the RMSE over all test samples separately for each mode and divides by that mode's coefficient half-range. It then takes the arithmetic mean over the 14 non-piston modes. The repository's paired dataset loader brightness-matches experimental inputs to their simulated counterparts. The single-frame experimental protocol in the manuscript normalizes the captured image using its own pixel values.
 

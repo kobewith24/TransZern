@@ -7,6 +7,8 @@ import sys
 from tqdm import tqdm
 from torch.utils.data import DataLoader, Subset
 
+from experiment_protocol import calibration_splits
+
 # 自动切换到项目根目录
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -108,8 +110,7 @@ def train_joint(num_epochs=60, batch_size=4, save_dir="Joint/models"):
     
     # 数据集
     full_dataset = JointDataset(data_dir="Joint/datasets", device=device)
-    train_ds = Subset(full_dataset, range(1400))
-    val_ds = Subset(full_dataset, range(1400, 1700))
+    train_ds, val_ds, _ = calibration_splits(full_dataset)
     
     train_loader = DataLoader(train_ds, batch_size=4, shuffle=True, num_workers=0)
     val_loader = DataLoader(val_ds, batch_size=4, shuffle=False, num_workers=0)
@@ -226,8 +227,7 @@ def resume_training(checkpoint_path="Joint/models/checkpoint.pth", num_epochs=20
     loss_fn = JointLoss()
     
     full_dataset = JointDataset(data_dir="Joint/datasets", device=device)
-    train_ds = Subset(full_dataset, range(1400))
-    val_ds = Subset(full_dataset, range(1400, 1700))
+    train_ds, val_ds, _ = calibration_splits(full_dataset)
     
     train_loader = DataLoader(train_ds, batch_size=4, shuffle=True, num_workers=0)
     val_loader = DataLoader(val_ds, batch_size=4, shuffle=False, num_workers=0)

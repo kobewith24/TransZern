@@ -44,7 +44,7 @@ def generate_dataset(num_samples=10000, grid_size=400, l=20, num_modes=15, L=6e-
 if __name__ == "__main__":
     num_samples = 10000
     grid_size = 400
-    l = 20    # noqa: E741
+    l = int(os.environ.get("TRANSZERN_CHARGE", "20"))
     num_modes = 15
     L = 6e-3
     w = 2e-3

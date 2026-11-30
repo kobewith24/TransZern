@@ -47,7 +47,8 @@ class PhysicalInformedLoss(nn.Module):
         batch_size = coeffs_pred.size(0)
         losses = []
         
-        grid_size, l, L, w = 400, 20, 6e-3, 2e-3
+        grid_size, L, w = 400, 6e-3, 2e-3
+        l = int(os.environ.get("TRANSZERN_CHARGE", "20"))
         wavelength, z = 532e-9, 300e-3
         
         for i in range(batch_size):
