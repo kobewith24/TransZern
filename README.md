@@ -49,7 +49,11 @@ Set `TRANSZERN_CHARGE` to 10, 20 (default), or 30 for the corresponding paired-t
 
 The Simulated Data Only baseline reads the same 7,000 synthetic training and 2,000 validation samples as ZernikeNet. From the project root run `python SimulatedDataOnly/train_sim_only.py`, then `python SimulatedDataOnly/compare.py` to evaluate it and the joint model on the same experimental test set.
 
-The aggregate coefficient nRMSE first takes the RMSE over all test samples separately for each mode and divides by that mode's coefficient half-range. It then takes the arithmetic mean over the 14 non-piston modes. The repository's paired dataset loader brightness-matches experimental inputs to their simulated counterparts. The single-frame experimental protocol in the manuscript normalizes the captured image using its own pixel values.
+Each experimental prediction uses one camera exposure and a paired simulation computed from that sample's known SLM command coefficients. During training and testing, the loader scales both 8-bit images to [0, 1]. It multiplies the camera frame by the ratio of the simulated mean to the camera mean and clips the result to [0, 1]. If the scaled camera mean is at most `1e-6`, the loader uses the scaled camera frame directly.
+
+For each of the 14 non-piston modes, compute the coefficient RMSE over all test samples and divide by that mode's sampling half-range. The arithmetic mean of these 14 normalized errors is **0.052** for the full model on the 300-sample test set at $l=20$ with the brightness reference above. Before division by the half-ranges, the mean per-mode coefficient RMSE is **0.517 rad**. A pupil-plane wavefront RMS would require reconstructing each sample's residual phase.
+
+Noll indices label the modes. With the phase basis used in the simulator, a single 15 rad tilt term has a maximum center-to-edge optical path difference of about 2.4 wavelengths. Over a uniformly weighted unit disk, its RMS phase is 7.5 rad and its peak-to-valley phase difference is 30 rad.
 
 Training configuration (batch size 4, AdamW, weight decay $10^{-5}$, learning rates $10^{-4}$/$5\times10^{-5}$, 20 + 40 epochs) is described in Sec. 2.3 of the paper.
 
