@@ -1,0 +1,12 @@
+# Generated results are local to the experiment server.
+runs/
+__pycache__/
+*.py[cod]
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.npz
+*.zip
+*.csv
+*.log
