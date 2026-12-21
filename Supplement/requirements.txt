@@ -1,0 +1,8 @@
+# Install the matching torch / torchvision CUDA pair in the TransZern environment first.
+torch>=2.1
+torchvision>=0.16
+numpy>=1.23
+opencv-python>=4.6
+pandas>=1.5
+tqdm>=4.64
+filelock>=3.9

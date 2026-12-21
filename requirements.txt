@@ -1,0 +1,4 @@
+-r Supplement/requirements.txt
+tensorboard
+scikit-image
+scipy

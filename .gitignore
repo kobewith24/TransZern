@@ -1,0 +1,73 @@
+# Data and model checkpoints (not distributed; available upon reasonable request)
+datasets/
+independent_test/
+models/
+model/
+result/
+results/
+eval_results/
+real_intensity/
+sim_intensity/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# Checkpoints and large binary files
+*.pth
+*.pt
+*.ckpt
+*.pth.tar
+*.pt.tar
+*.ckpt.tar
+checkpoints/
+*.bmp
+*.tif
+*.tiff
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Local evaluation, model exports and experiment records
+Supplement/runs/
+paper_OE/
+Source/
+runs/
+weights/
+logs/
+**/logs_*/
+events.out.tfevents.*
+*.safetensors
+*.onnx
+*.pkl
+*.h5
+*.npz
+*.npy
+*.zip
+.env
+
+# Local manuscripts, correspondence and experiment notes
+*.pdf
+*.docx
+*.xlsx
+/paper_*.tex
+/cover_letter.tex
+/*实验说明*.md
+
+# Per-frame exports copied outside a run directory
+predictions.csv
+camera_only.csv
+oam.csv
+coeffs_joint.txt
+coeffs_direct.txt
+coeffs_simulated.txt
+
+# Local figure sources and previously generated images
+figures/
+/tests/test_plot_*.py
+data_sensitivity.png
+zernike_rmse_comparison.png
